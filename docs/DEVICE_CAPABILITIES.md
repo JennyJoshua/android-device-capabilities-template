@@ -13,6 +13,7 @@ This template extends the Android WebView app template with narrowly scoped nati
 | Phone, SMS, email, maps | `tel:`, `sms:`, `mailto:`, `geo:` links | Opens the matching Android system app |
 | Share sheet | `konam://share?text=...` | Android Sharesheet |
 | Contact selection | `konam://contacts` | Android system contact picker; no broad READ_CONTACTS permission |
+| Notifications | `konam://notify?title=...&text=...` | Android notification channel; POST_NOTIFICATIONS requested on Android 13+ |
 | Download notification | HTTPS downloads | Android Download Manager notification |
 
 ## Security model
@@ -55,5 +56,5 @@ window.addEventListener('konam:contact', event => {
 
 - Actual camera hardware and microphone availability depend on the Android device and its installed system apps.
 - Camera capture through file input depends on the device's document/camera chooser implementation.
-- Download notifications are provided by Android Download Manager. This template does not run a background notification service.
+- Local notifications are user-triggered through `konam://notify`; Android 13+ requires notification permission. Download notifications are provided by Android Download Manager. This template does not run a background notification service.
 - Web push notifications are not implemented.
