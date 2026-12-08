@@ -91,26 +91,57 @@
   };
 
   $('record-start').onclick = async () => {
+    let stream = null;
+    const support = 'Secure context: ' + window.isSecureContext
+      + '\\nMediaDevices: ' + !!navigator.mediaDevices
+      + '\\ngetUserMedia: ' + !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+      + '\\nMediaRecorder: ' + (typeof MediaRecorder !== 'undefined');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      if (!window.isSecureContext) throw new Error('The page is not a secure context.');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('This Android System WebView does not expose getUserMedia.');
+      if (typeof MediaRecorder === 'undefined') throw new Error('This Android System WebView does not support MediaRecorder.');
+      $('audio-status').textContent = 'Requesting microphone access…\\n' + support;
+      stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      const audioTracks = stream.getAudioTracks();
+      if (!audioTracks.length) throw new Error('Microphone access returned no audio tracks.');
       chunks = [];
       recorder = new MediaRecorder(stream);
-      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-      recorder.onstop = () => {
-        $('audio-playback').src = URL.createObjectURL(new Blob(chunks, {type: recorder.mimeType || 'audio/webm'}));
+      recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      recorder.onerror = e => {
+        $('audio-status').textContent = 'Recording error: ' + (e.error ? e.error.name + ': ' + e.error.message : 'MediaRecorder error') + '\\n' + support;
         stream.getTracks().forEach(track => track.stop());
+        $('record-start').disabled = false;
+        $('record-stop').disabled = true;
+      };
+      recorder.onstop = () => {
+        const mimeType = recorder.mimeType || (chunks[0] && chunks[0].type) || 'application/octet-stream';
+        if (chunks.length) {
+          $('audio-playback').src = URL.createObjectURL(new Blob(chunks, {type: mimeType}));
+          $('audio-status').textContent = 'Recording saved in the player (' + chunks.length + ' audio chunk(s), ' + mimeType + ').';
+        } else {
+          $('audio-status').textContent = 'Recorder stopped but returned no audio data.\\n' + support;
+        }
+        stream.getTracks().forEach(track => track.stop());
+        $('record-start').disabled = false;
+        $('record-stop').disabled = true;
       };
       recorder.start();
       $('record-start').disabled = true;
       $('record-stop').disabled = false;
-      $('audio-status').textContent = 'Recording…';
-    } catch (e) { $('audio-status').textContent = 'Microphone unavailable: ' + e.message; }
+      $('audio-status').textContent = 'Recording…\\nAudio track: ' + (audioTracks[0].label || 'available')
+        + '\\nTrack state: ' + audioTracks[0].readyState + '\\n' + support;
+    } catch (e) {
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      $('audio-status').textContent = 'Microphone unavailable\\nError: ' + (e.name || 'Error') + ': ' + (e.message || String(e)) + '\\n' + support;
+    }
   };
   $('record-stop').onclick = () => {
     if (recorder && recorder.state !== 'inactive') recorder.stop();
-    $('record-start').disabled = false;
-    $('record-stop').disabled = true;
-    $('audio-status').textContent = 'Recording stopped. Use the player to listen.';
+    else {
+      $('record-start').disabled = false;
+      $('record-stop').disabled = true;
+      $('audio-status').textContent = 'No active recording.';
+    }
   };
 
   $('location-btn').onclick = () => {
