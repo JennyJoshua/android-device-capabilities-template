@@ -412,7 +412,7 @@ public class MainActivity extends AppCompatActivity {
             }
             return true;
         }
-        // Camera, microphone and geolocation requests are not overridden, so they are denied.
+        // Camera and microphone requests are handled above; geolocation is handled separately.
     }
 
     // ---------------------------------------------------------------- downloads
