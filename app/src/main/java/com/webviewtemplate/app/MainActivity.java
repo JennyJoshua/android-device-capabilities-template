@@ -2,6 +2,8 @@ package com.webviewtemplate.app;
 
 import android.annotation.SuppressLint;
 import android.app.DownloadManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -43,6 +45,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.content.ContextCompat;
+import androidx.core.app.NotificationCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends AppCompatActivity {
@@ -63,6 +66,8 @@ public class MainActivity extends AppCompatActivity {
     private String[] pendingWebResources;
     private GeolocationPermissions.Callback pendingGeoCallback;
     private String pendingGeoOrigin;
+    private String pendingNotificationTitle;
+    private String pendingNotificationText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -107,6 +112,14 @@ public class MainActivity extends AppCompatActivity {
                         pendingGeoCallback = null;
                         pendingGeoOrigin = null;
                         callback.invoke(origin, granted, false);
+                    } else if (pendingNotificationTitle != null) {
+                        String title = pendingNotificationTitle;
+                        String message = pendingNotificationText;
+                        pendingNotificationTitle = null;
+                        pendingNotificationText = null;
+                        if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                            postLocalNotification(title, message);
+                        }
                     }
                 });
 
@@ -216,11 +229,43 @@ public class MainActivity extends AppCompatActivity {
                 contactsLauncher.launch(new Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI));
                 return true;
             }
+            if ("notify".equals(action)) {
+                if (pendingWebPermission != null || pendingGeoCallback != null || pendingNotificationTitle != null) return true;
+                pendingNotificationTitle = uri.getQueryParameter("title");
+                pendingNotificationText = uri.getQueryParameter("text");
+                if (pendingNotificationTitle == null || pendingNotificationTitle.trim().isEmpty()) pendingNotificationTitle = getString(R.string.app_name);
+                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    permissionLauncher.launch(new String[]{Manifest.permission.POST_NOTIFICATIONS});
+                } else {
+                    String title = pendingNotificationTitle;
+                    String message = pendingNotificationText;
+                    pendingNotificationTitle = null;
+                    pendingNotificationText = null;
+                    postLocalNotification(title, message);
+                }
+                return true;
+            }
         } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show();
             return true;
         }
         return false;
+    }
+
+    private void postLocalNotification(String title, String message) {
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        String channelId = "webview-template-events";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(channelId, getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_DEFAULT);
+            manager.createNotificationChannel(channel);
+        }
+        NotificationCompat.Builder notification = new NotificationCompat.Builder(this, channelId)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(title)
+                .setContentText(message == null ? "" : message)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(message == null ? "" : message))
+                .setAutoCancel(true);
+        manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), notification.build());
     }
 
     private boolean isTrustedOrigin(String origin) {
