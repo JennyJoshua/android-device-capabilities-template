@@ -4,7 +4,13 @@
 
 A GitHub account and a phone browser. Nothing else.
 
-## 1. Put the project in the repository
+## 1. Create your own repository
+
+After this repository is enabled as a GitHub template, open it and choose **Use this template → Create a new repository**. Choose your own repository name and owner (personal account or organization). This creates an independent copy; future changes to this template do not automatically overwrite your app repository.
+
+If you are not using GitHub's template button, upload or copy the project files with their folder structure, including the hidden `.github` folder and `gradle/wrapper/gradle-wrapper.jar`.
+
+## 2. Configure your app
 
 The repository must contain the files from the ZIP with their folder structure, including the
 hidden `.github` folder and `gradle/wrapper/gradle-wrapper.jar`.
@@ -18,8 +24,6 @@ Afterwards run the check: on the Actions tab the first job (**Validate project f
 you exactly which file is missing.
 
 Executable bit: `gradlew` may lose it when uploaded. The workflow runs `chmod +x gradlew`, so CI is not affected.
-
-## 2. Configure
 
 Edit `app-config.properties` in the GitHub web editor (pencil icon). See
 [WEBVIEW_CONFIGURATION.md](WEBVIEW_CONFIGURATION.md).
