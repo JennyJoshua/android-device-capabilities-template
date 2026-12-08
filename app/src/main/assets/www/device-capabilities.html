@@ -42,6 +42,7 @@
     <h2>4. Share sheet and contacts picker</h2>
     <button id="share-btn">Share a message</button>
     <button id="contact-btn">Choose a contact</button>
+    <button id="notify-btn">Send a test notification</button>
     <p id="contact-status" class="status">No contact selected.</p>
   </section>
 
@@ -127,6 +128,7 @@
     window.location.href = 'konam://share?text=' + text + '&subject=' + encodeURIComponent('Android app test');
   };
   $('contact-btn').onclick = () => { window.location.href = 'konam://contacts'; };
+  $('notify-btn').onclick = () => { window.location.href = 'konam://notify?title=' + encodeURIComponent('Test notification') + '&text=' + encodeURIComponent('Native Android notifications are working.'); };
   window.addEventListener('konam:contact', e => {
     $('contact-status').textContent = e.detail && e.detail.name ? 'Selected: ' + e.detail.name : 'Contact selected.';
   });
