@@ -68,7 +68,8 @@ blocked; Safe Browsing on; no JavaScript-to-native bridge. Camera, microphone an
 are granted only to requesting origins accepted by `UrlPolicy`, and only after the relevant Android
 runtime permission is granted. Unknown WebView permission resources and untrusted origins are denied.
 Subframe navigation is permitted for embedded content, but a subframe cannot bypass the requesting-origin
-check for native media or geolocation permissions. Android `MODIFY_AUDIO_SETTINGS` is declared to
+check for native media or geolocation permissions. `about:blank` may be used for navigation but is never
+accepted as a trusted origin for native permissions or native actions. Android `MODIFY_AUDIO_SETTINGS` is declared to
 support WebView microphone routing; it is a normal permission and does not require a runtime prompt.
 Never commit passwords, API keys, keystores or `.env` files — the validate script fails if it finds
 common ones.
