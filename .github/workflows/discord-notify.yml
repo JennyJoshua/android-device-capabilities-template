@@ -25,7 +25,8 @@ jobs:
 
           if [ -z "$DISCORD_WEBHOOK_URL" ]; then
             echo "Discord webhook secret is missing."
-            exit 1
+            echo "Skipping optional Discord notification; configure DISCORD_WEBHOOK_URL to enable it."
+            exit 0
           fi
 
           case "$RESULT" in
