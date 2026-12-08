@@ -9,4 +9,6 @@
     <string name="download_started">Download started</string>
     <string name="download_unsupported">This download is not supported.</string>
     <string name="downloads_disabled">Downloads are turned off in this app.</string>
+    <string name="share_with">Share with</string>
+    <string name="notification_channel_name">App notifications</string>
 </resources>
