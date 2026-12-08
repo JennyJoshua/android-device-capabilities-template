@@ -2,6 +2,15 @@ package com.webviewtemplate.app;
 
 import android.annotation.SuppressLint;
 import android.app.DownloadManager;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.provider.ContactsContract;
+import android.webkit.PermissionRequest;
+import android.webkit.GeolocationPermissions;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.List;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -33,6 +42,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.content.ContextCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends AppCompatActivity {
@@ -47,6 +57,12 @@ public class MainActivity extends AppCompatActivity {
     private ActivityResultLauncher<Intent> fileChooserLauncher;
     private ValueCallback<Uri[]> fileCallback;
     private String failedUrl;
+    private ActivityResultLauncher<String[]> permissionLauncher;
+    private ActivityResultLauncher<Intent> contactsLauncher;
+    private PermissionRequest pendingWebPermission;
+    private String[] pendingWebResources;
+    private GeolocationPermissions.Callback pendingGeoCallback;
+    private String pendingGeoOrigin;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +82,46 @@ public class MainActivity extends AppCompatActivity {
                     .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                     .build();
         }
+
+        permissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                    if (pendingWebPermission != null) {
+                        List<String> granted = new ArrayList<>();
+                        for (String resource : pendingWebResources) {
+                            String permission = androidPermissionForResource(resource);
+                            if (permission == null || Boolean.TRUE.equals(result.get(permission))
+                                    || ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+                                granted.add(resource);
+                            }
+                        }
+                        PermissionRequest request = pendingWebPermission;
+                        pendingWebPermission = null;
+                        pendingWebResources = null;
+                        if (granted.size() == 0) request.deny();
+                        else request.grant(granted.toArray(new String[0]));
+                    } else if (pendingGeoCallback != null) {
+                        boolean granted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+                        GeolocationPermissions.Callback callback = pendingGeoCallback;
+                        String origin = pendingGeoOrigin;
+                        pendingGeoCallback = null;
+                        pendingGeoOrigin = null;
+                        callback.invoke(origin, granted, false);
+                    }
+                });
+
+        contactsLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(), result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null && result.getData().getData() != null) {
+                        String name = "";
+                        try (Cursor cursor = getContentResolver().query(result.getData().getData(),
+                                new String[]{ContactsContract.Contacts.DISPLAY_NAME}, null, null, null)) {
+                            if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
+                        } catch (Exception ignored) { }
+                        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('konam:contact', {detail: {name: "
+                                + JSONObject.quote(name) + "}}));", null);
+                    }
+                });
 
         fileChooserLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -130,6 +186,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** @return true if the URL should load inside the WebView. */
     private boolean handleNavigation(String url) {
+        if (handleKonamAction(url)) return false;
         switch (policy.decide(url)) {
             case LOAD_IN_APP:
                 return true;
@@ -140,6 +197,40 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, R.string.link_blocked, Toast.LENGTH_SHORT).show();
                 return false;
         }
+    }
+
+    private boolean handleKonamAction(String url) {
+        if (url == null || !url.startsWith("konam://")) return false;
+        Uri uri = Uri.parse(url);
+        String action = uri.getHost();
+        try {
+            if ("share".equals(action)) {
+                String text = uri.getQueryParameter("text");
+                String subject = uri.getQueryParameter("subject");
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
+                if (subject != null) send.putExtra(Intent.EXTRA_SUBJECT, subject);
+                startActivity(Intent.createChooser(send, getString(R.string.share_with)));
+                return true;
+            }
+            if ("contacts".equals(action)) {
+                contactsLauncher.launch(new Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI));
+                return true;
+            }
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show();
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isTrustedOrigin(String origin) {
+        return origin != null && policy.decide(origin) == UrlPolicy.Decision.LOAD_IN_APP;
+    }
+
+    private String androidPermissionForResource(String resource) {
+        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) return Manifest.permission.CAMERA;
+        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) return Manifest.permission.RECORD_AUDIO;
+        return null;
     }
 
     private void openExternal(String url) {
@@ -206,6 +297,49 @@ public class MainActivity extends AppCompatActivity {
             progressBar.setProgress(newProgress);
             if (newProgress >= 100) {
                 progressBar.setVisibility(View.GONE);
+            }
+        }
+
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            runOnUiThread(() -> {
+                if (!isTrustedOrigin(request.getOrigin().toString()) || pendingWebPermission != null || pendingGeoCallback != null) {
+                    request.deny();
+                    return;
+                }
+                List<String> allowedResources = new ArrayList<>();
+                List<String> missingPermissions = new ArrayList<>();
+                for (String resource : request.getResources()) {
+                    String permission = androidPermissionForResource(resource);
+                    if (permission == null) continue;
+                    allowedResources.add(resource);
+                    if (ContextCompat.checkSelfPermission(MainActivity.this, permission) != PackageManager.PERMISSION_GRANTED
+                            && !missingPermissions.contains(permission)) missingPermissions.add(permission);
+                }
+                if (allowedResources.isEmpty()) { request.deny(); return; }
+                if (missingPermissions.isEmpty()) request.grant(allowedResources.toArray(new String[0]));
+                else {
+                    pendingWebPermission = request;
+                    pendingWebResources = allowedResources.toArray(new String[0]);
+                    permissionLauncher.launch(missingPermissions.toArray(new String[0]));
+                }
+            });
+        }
+
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+            if (!isTrustedOrigin(origin) || pendingWebPermission != null || pendingGeoCallback != null) {
+                callback.invoke(origin, false, false);
+                return;
+            }
+            boolean fine = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            boolean coarse = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            if (fine || coarse) {
+                callback.invoke(origin, true, false);
+            } else {
+                pendingGeoCallback = callback;
+                pendingGeoOrigin = origin;
+                permissionLauncher.launch(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION});
             }
         }
 
