@@ -16,14 +16,14 @@ Bundling a frontend does not bundle its backend. HYBRID apps need internet.
 
 ## Native Android capabilities
 
-- Camera preview and microphone/audio recording through WebView media APIs.
+- Camera preview and microphone/audio recording through WebView media APIs (including Android audio-routing permission).
 - GPS through browser geolocation.
 - Camera/gallery and document selection through HTML file inputs.
 - Telephone, SMS, email and maps links through Android system apps.
 - Android Sharesheet, contact picker and local notifications.
 - HTTPS downloads through Android Download Manager, including its completion notification.
 
-Native camera, microphone and location permissions are requested only when a trusted in-app page requests the capability. External/untrusted origins are denied. Contact selection uses Android's system picker instead of broad contacts access. No unrestricted JavaScript bridge is exposed.
+Native camera, microphone and location runtime permissions are requested only when a trusted in-app page requests the capability. The requesting origin is checked against the app's HTTPS allow-list; external/untrusted origins are denied. Android's `MODIFY_AUDIO_SETTINGS` permission supports WebView microphone routing and does not trigger a runtime prompt. Contact selection uses Android's system picker instead of broad contacts access. No unrestricted JavaScript bridge is exposed.
 
 Open `device-capabilities.html` in BUNDLED/HYBRID mode to test the features. See [docs/DEVICE_CAPABILITIES.md](docs/DEVICE_CAPABILITIES.md).
 

@@ -54,6 +54,21 @@ public final class UrlPolicy {
         return allowedHosts;
     }
 
+    /**
+     * Native device permissions require a real HTTPS origin accepted by this app's allow-list.
+     * about:blank remains navigable, but must never be treated as a trusted native origin.
+     */
+    public boolean isTrustedOrigin(String origin) {
+        if (origin == null) {
+            return false;
+        }
+        Matcher matcher = SCHEME.matcher(origin.trim());
+        if (!matcher.matches() || !matcher.group(1).equalsIgnoreCase("https")) {
+            return false;
+        }
+        return decide(origin) == Decision.LOAD_IN_APP;
+    }
+
     public Decision decide(String url) {
         if (url == null) {
             return Decision.BLOCK;

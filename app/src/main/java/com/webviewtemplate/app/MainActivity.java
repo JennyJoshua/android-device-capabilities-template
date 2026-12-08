@@ -273,7 +273,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean isTrustedOrigin(String origin) {
-        return origin != null && policy.decide(origin) == UrlPolicy.Decision.LOAD_IN_APP;
+        return policy.isTrustedOrigin(origin);
     }
 
     private String androidPermissionForResource(String resource) {

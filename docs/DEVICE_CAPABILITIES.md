@@ -7,7 +7,7 @@ This template extends the Android WebView app template with narrowly scoped nati
 | Capability | Web / Android entry point | Permission behaviour |
 |---|---|---|
 | Camera preview | `navigator.mediaDevices.getUserMedia({video:true})` | Android CAMERA requested when needed |
-| Microphone/audio recording | `getUserMedia({audio:true})` and MediaRecorder | Android RECORD_AUDIO requested when needed |
+| Microphone/audio recording | `getUserMedia({audio:true})` and MediaRecorder | Android RECORD_AUDIO requested at runtime when needed; MODIFY_AUDIO_SETTINGS declared for WebView audio routing (normal permission, no runtime prompt) |
 | GPS | `navigator.geolocation` | Android coarse/fine location requested when needed |
 | Camera/gallery/files | HTML `input type=file` | Android system document/camera chooser; no broad storage permission |
 | Phone, SMS, email, maps | `tel:`, `sms:`, `mailto:`, `geo:` links | Opens the matching Android system app |
@@ -19,8 +19,9 @@ This template extends the Android WebView app template with narrowly scoped nati
 ## Security model
 
 - Camera, microphone and geolocation requests are granted only when the requesting origin is allowed by the app's existing `UrlPolicy`.
-- Android runtime permissions are requested only after the web page asks for the relevant feature. Denial remains a normal supported outcome.
-- External origins do not receive camera, microphone or location permissions from this app.
+- Android runtime permissions are requested only after the web page asks for the relevant feature. Denial remains a normal supported outcome. `MODIFY_AUDIO_SETTINGS` is a normal Android permission included for WebView microphone/audio routing; it is not a separate runtime consent prompt.
+- External origins do not receive camera, microphone or location permissions from this app. Permission requests are checked using the requesting frame's origin, not just the top-level page.
+- Subframe navigation is allowed for embedded content, but this does not bypass the origin check applied to camera, microphone and geolocation requests. `about:blank` is allowed for navigation only; it is not a trusted origin for native permissions or native actions.
 - Do not add an unrestricted `addJavascriptInterface`. The two native actions use explicit custom-scheme navigation and are handled in native code.
 - Keep remote app origins on HTTPS. In HYBRID mode, add only required trusted hosts to `ALLOWED_HOSTS`.
 - Contact details are not read in bulk. The user selects a contact in Android's picker and only the selected display name is returned to the page.

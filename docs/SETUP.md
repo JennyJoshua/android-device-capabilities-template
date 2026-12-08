@@ -2,47 +2,52 @@
 
 ## What you need
 
-A GitHub account and a phone browser. Nothing else.
+A GitHub account and an Android phone. Builds run on GitHub Actions; Android Studio is not required.
 
-## 1. Put the project in the repository
+## 1. Create your own repository
 
-The repository must contain the files from the ZIP with their folder structure, including the
-hidden `.github` folder and `gradle/wrapper/gradle-wrapper.jar`.
+After this repository is enabled as a GitHub template:
 
-Phone uploads often lose folders. Safest ways:
-- Use your existing `_inbox` ZIP-extraction automation if it accepts a `.github/` folder, or
-- Upload the ZIP's contents folder by folder, and create `.github/workflows/android-build.yml`
-  in the GitHub web editor (**Add file > Create new file**, type the path with slashes).
+1. Open the template repository.
+2. Choose **Use this template → Create a new repository**.
+3. Select your personal account or organization, enter a new repository name, and create it.
 
-Afterwards run the check: on the Actions tab the first job (**Validate project files**) tells
-you exactly which file is missing.
+This creates an independent repository. Future changes to this template do not automatically overwrite your app repository.
 
-Executable bit: `gradlew` may lose it when uploaded. The workflow runs `chmod +x gradlew`, so CI is not affected.
+If you are copying the project manually instead, preserve the complete folder structure, including the hidden `.github/` directory and `gradle/wrapper/gradle-wrapper.jar`. Phone uploads can omit hidden folders, so run the validation workflow after copying.
 
-## 2. Configure
+## 2. Configure your app
 
-Edit `app-config.properties` in the GitHub web editor (pencil icon). See
-[WEBVIEW_CONFIGURATION.md](WEBVIEW_CONFIGURATION.md).
+Edit `app-config.properties` in your new repository. Set at least:
 
-## 3. Build
+- `APP_NAME` — the label shown under the Android app icon.
+- `APPLICATION_ID` — a unique lowercase package name, such as `org.example.myapp`.
+- `LOAD_MODE` — `REMOTE`, `BUNDLED`, or `HYBRID`.
+- `START_URL` — your HTTPS website when using REMOTE mode.
+- `ALLOWED_HOSTS` — only the additional HTTPS hosts your app genuinely needs.
 
-Every push to `main` builds automatically. To build on demand with different settings:
+For BUNDLED/HYBRID mode, put your website files under `app/src/main/assets/www/` and set `BUNDLED_ENTRY`. See [WEBVIEW_CONFIGURATION.md](WEBVIEW_CONFIGURATION.md).
 
-1. **Actions** tab > **Android CI** > **Run workflow**.
-2. Fill in any of: app name, application ID, load mode, start URL, allowed hosts. Empty fields use `app-config.properties`.
-3. Tap **Run workflow**.
+## 3. Build the APK
 
-The workflow runs three jobs: validate, unit tests, build debug APK.
+Every push to `main` starts **Android CI** automatically. To build with temporary settings:
 
-## 4. Download the APK
+1. Open the repository's **Actions** tab.
+2. Select **Android CI → Run workflow**.
+3. Enter any optional app name, application ID, load mode, start URL, or allowed hosts. Empty fields use `app-config.properties`.
+4. Run the workflow.
 
-1. Open the finished run (green tick).
-2. Scroll to **Artifacts** and tap **debug-apk**. A ZIP downloads (artifact download needs you signed in to GitHub).
-3. Extract the ZIP with your Files app. Open `app-debug.apk` to install; allow "Install unknown apps" for your browser/Files app if asked.
+The workflow validates project files, runs unit tests, and builds a debug APK.
 
-If a job is red, open it and read the failing step. See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+## 4. Download and install
+
+1. Open the completed workflow run with a green check.
+2. Scroll to **Artifacts** and download `debug-apk`. You must be signed in to GitHub.
+3. Extract the ZIP using your phone's Files app.
+4. Open `app-debug.apk`. If Android asks, allow your browser or Files app to install unknown apps.
+
+If a job fails, open it and inspect the failing step. See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## Optional: release signing
 
-Not included. If you later need a signed release, store the keystore as base64 in
-**Settings > Secrets and variables > Actions** and never commit it. This is a separate task.
+Release signing is intentionally not configured in the public template. If you later need a signed release, store the keystore securely as a GitHub Actions secret and never commit it to the repository. Configure release signing as a separate, reviewed step.
