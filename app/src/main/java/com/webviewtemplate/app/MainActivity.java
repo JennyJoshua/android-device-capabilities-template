@@ -199,7 +199,11 @@ public class MainActivity extends AppCompatActivity {
 
     /** @return true if the URL should load inside the WebView. */
     private boolean handleNavigation(String url) {
-        if (handleKonamAction(url)) return false;
+        if (url != null && url.startsWith("konam://")) {
+            // Native actions are callable only from a page that is itself trusted by UrlPolicy.
+            if (!isTrustedOrigin(webView.getUrl())) return false;
+            if (handleKonamAction(url)) return false;
+        }
         switch (policy.decide(url)) {
             case LOAD_IN_APP:
                 return true;
