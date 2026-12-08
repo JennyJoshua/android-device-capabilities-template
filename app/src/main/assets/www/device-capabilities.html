@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Android device capabilities</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    button, input { margin: .35rem 0; padding: .65rem; }
+    video { width: 100%; max-width: 420px; background: #222; }
+    section { border-top: 1px solid #ddd; padding: .8rem 0; }
+    .status { white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Android device capabilities</h1>
+  <p>This bundled HTTPS test page demonstrates permission-gated native Android features. Android asks before camera, microphone or location access is granted.</p>
+
+  <section>
+    <h2>1. Camera and gallery</h2>
+    <label>Choose or capture an image <input id="photo" type="file" accept="image/*" capture="environment"></label>
+    <p id="photo-status" class="status">No image selected.</p>
+    <video id="camera-preview" autoplay playsinline muted></video>
+    <p><button id="camera-start">Start camera preview</button> <button id="camera-stop">Stop camera</button></p>
+  </section>
+
+  <section>
+    <h2>2. Microphone and audio</h2>
+    <p><button id="record-start">Start recording</button> <button id="record-stop" disabled>Stop and play</button></p>
+    <audio id="audio-playback" controls></audio>
+    <p id="audio-status" class="status">Microphone is off.</p>
+  </section>
+
+  <section>
+    <h2>3. GPS location</h2>
+    <button id="location-btn">Get my location</button>
+    <p id="location-status" class="status">Location not requested.</p>
+  </section>
+
+  <section>
+    <h2>4. Share sheet and contacts picker</h2>
+    <button id="share-btn">Share a message</button>
+    <button id="contact-btn">Choose a contact</button>
+    <p id="contact-status" class="status">No contact selected.</p>
+  </section>
+
+  <section>
+    <h2>5. Phone and system apps</h2>
+    <p><a href="tel:+67570000000">Open phone dialler</a></p>
+    <p><a href="sms:+67570000000">Open SMS app</a></p>
+    <p><a href="mailto:hello@example.com">Open email app</a></p>
+    <p><a href="geo:0,0?q=Port%20Moresby">Open maps app</a></p>
+  </section>
+
+  <section>
+    <h2>6. File selection and downloads</h2>
+    <input id="file-picker" type="file" accept="image/*,video/*,audio/*,.pdf">
+    <p id="file-status" class="status">No file selected.</p>
+    <p><a href="https://github.com/JennyJoshua/android-device-capabilities-template/archive/refs/heads/main.zip">Download this template ZIP</a> (Android Download Manager notification).</p>
+  </section>
+  <p><a href="index.html">Back to home</a></p>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let cameraStream = null;
+  let recorder = null;
+  let chunks = [];
+
+  $('photo').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    $('photo-status').textContent = file ? file.name + ' (' + file.size + ' bytes)' : 'No image selected.';
+  });
+  $('file-picker').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    $('file-status').textContent = file ? file.name + ' (' + file.type + ')' : 'No file selected.';
+  });
+
+  $('camera-start').onclick = async () => {
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+      $('camera-preview').srcObject = cameraStream;
+    } catch (e) { $('photo-status').textContent = 'Camera unavailable: ' + e.message; }
+  };
+  $('camera-stop').onclick = () => {
+    if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+    $('camera-preview').srcObject = null;
+  };
+
+  $('record-start').onclick = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        $('audio-playback').src = URL.createObjectURL(new Blob(chunks, {type: recorder.mimeType || 'audio/webm'}));
+        stream.getTracks().forEach(track => track.stop());
+      };
+      recorder.start();
+      $('record-start').disabled = true;
+      $('record-stop').disabled = false;
+      $('audio-status').textContent = 'Recording…';
+    } catch (e) { $('audio-status').textContent = 'Microphone unavailable: ' + e.message; }
+  };
+  $('record-stop').onclick = () => {
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    $('record-start').disabled = false;
+    $('record-stop').disabled = true;
+    $('audio-status').textContent = 'Recording stopped. Use the player to listen.';
+  };
+
+  $('location-btn').onclick = () => {
+    if (!navigator.geolocation) { $('location-status').textContent = 'Geolocation is unavailable.'; return; }
+    $('location-status').textContent = 'Requesting location…';
+    navigator.geolocation.getCurrentPosition(
+      p => $('location-status').textContent = 'Latitude: ' + p.coords.latitude + '\nLongitude: ' + p.coords.longitude + '\nAccuracy: ' + Math.round(p.coords.accuracy) + ' m',
+      e => $('location-status').textContent = 'Location unavailable: ' + e.message,
+      {enableHighAccuracy: true, timeout: 15000, maximumAge: 0}
+    );
+  };
+
+  $('share-btn').onclick = () => {
+    const text = encodeURIComponent('Testing Android share sheet from my WebView app.');
+    window.location.href = 'konam://share?text=' + text + '&subject=' + encodeURIComponent('Android app test');
+  };
+  $('contact-btn').onclick = () => { window.location.href = 'konam://contacts'; };
+  window.addEventListener('konam:contact', e => {
+    $('contact-status').textContent = e.detail && e.detail.name ? 'Selected: ' + e.detail.name : 'Contact selected.';
+  });
+})();
+</script>
+</body>
+</html>
