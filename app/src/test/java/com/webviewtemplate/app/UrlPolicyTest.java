@@ -61,6 +61,16 @@ public class UrlPolicyTest {
     }
 
     @Test
+    public void nativePermissionsRequireAnAllowedHttpsOrigin() {
+        UrlPolicy p = remote("trusted.example.org");
+        assertEquals(true, p.isTrustedOrigin("https://trusted.example.org"));
+        assertEquals(false, p.isTrustedOrigin("about:blank"));
+        assertEquals(false, p.isTrustedOrigin("http://trusted.example.org"));
+        assertEquals(false, p.isTrustedOrigin("https://untrusted.example.org"));
+        assertEquals(false, p.isTrustedOrigin(null));
+    }
+
+    @Test
     public void remote_assetHostIsNotAllowed() {
         assertEquals(BLOCK, remote("").decide("https://appassets.androidplatform.net/assets/www/index.html"));
     }
