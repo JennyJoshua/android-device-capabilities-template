@@ -64,9 +64,14 @@ Change colours in `app/src/main/res/values/themes.xml` (`Theme.App.Starting`).
 
 HTTPS only; certificate errors are never bypassed (the error screen is shown); cleartext disabled in
 manifest and network security config; `allowBackup=false`; file/content access disabled; mixed content
-blocked; Safe Browsing on; no JavaScript-to-native bridge; camera, microphone and location requests
-from pages are denied. Never commit passwords, API keys, keystores or `.env` files — the validate
-script fails if it finds common ones.
+blocked; Safe Browsing on; no JavaScript-to-native bridge. Camera, microphone and geolocation requests
+are granted only to requesting origins accepted by `UrlPolicy`, and only after the relevant Android
+runtime permission is granted. Unknown WebView permission resources and untrusted origins are denied.
+Subframe navigation is permitted for embedded content, but a subframe cannot bypass the requesting-origin
+check for native media or geolocation permissions. Android `MODIFY_AUDIO_SETTINGS` is declared to
+support WebView microphone routing; it is a normal permission and does not require a runtime prompt.
+Never commit passwords, API keys, keystores or `.env` files — the validate script fails if it finds
+common ones.
 
 ## Offline
 
