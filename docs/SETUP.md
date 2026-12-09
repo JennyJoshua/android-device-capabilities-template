@@ -24,11 +24,11 @@ Edit `app-config.properties` in your new repository. Set at least:
 - `APPLICATION_ID` — a unique lowercase package name, such as `org.example.myapp`.
 - `THEME_COLOR`, `SPLASH_COLOR`, and `ICON_BACKGROUND_COLOR` — your brand colours (`#RRGGBB`). Leave the optional splash/icon colours blank to inherit `THEME_COLOR`.
 - `BUNDLED_ENTRY` — the first page opened in BUNDLED/HYBRID mode.
-
-To use your own launcher/splash artwork, replace `app/src/main/res/drawable/ic_launcher_foreground.xml` with your vector or a transparent `ic_launcher_foreground.png` (108×108 dp; keep the artwork inside the central 66×66 safe zone).
 - `LOAD_MODE` — `REMOTE`, `BUNDLED`, or `HYBRID`.
 - `START_URL` — your HTTPS website when using REMOTE mode.
 - `ALLOWED_HOSTS` — only the additional HTTPS hosts your app genuinely needs.
+
+To use your own launcher/splash artwork, replace `app/src/main/res/drawable/ic_launcher_foreground.xml` with your vector or a transparent `ic_launcher_foreground.png` (108×108 dp; keep the artwork inside the central 66×66 safe zone).
 
 For BUNDLED/HYBRID mode, put your website files under `app/src/main/assets/www/` and set `BUNDLED_ENTRY`. See [WEBVIEW_CONFIGURATION.md](WEBVIEW_CONFIGURATION.md).
 
@@ -38,8 +38,8 @@ Every push to `main` starts **Android CI** automatically. To build with temporar
 
 1. Open the repository's **Actions** tab.
 2. Select **Android CI → Run workflow**.
-3. Enter any optional app name, application ID, load mode, start URL, or allowed hosts. Empty fields use `app-config.properties`.
-4. Run the workflow. Optional inputs include app name, application ID, mode, URL, allowed hosts, bundled entry page and brand colours. Empty values use `app-config.properties`.
+3. Enter any optional app name, application ID, load mode, start URL, allowed hosts, bundled entry page or brand colours. Empty fields use `app-config.properties`.
+4. Run the workflow.
 
 The workflow validates project files, runs unit tests, and builds a debug APK.
 
