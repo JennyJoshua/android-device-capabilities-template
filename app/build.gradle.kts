@@ -63,12 +63,12 @@ if (!Regex("^#[0-9A-Fa-f]{6}$").matches(themeColor)) {
     fail("THEME_COLOR must look like #1E88E5 (got '$themeColor')")
 }
 
-val splashColor = cfg("SPLASH_COLOR", themeColor)
+val splashColor = cfg("SPLASH_COLOR").ifBlank { themeColor }
 if (!Regex("^#[0-9A-Fa-f]{6}$").matches(splashColor)) {
     fail("SPLASH_COLOR must look like #1E88E5 (got '$splashColor')")
 }
 
-val iconBackgroundColor = cfg("ICON_BACKGROUND_COLOR", themeColor)
+val iconBackgroundColor = cfg("ICON_BACKGROUND_COLOR").ifBlank { themeColor }
 if (!Regex("^#[0-9A-Fa-f]{6}$").matches(iconBackgroundColor)) {
     fail("ICON_BACKGROUND_COLOR must look like #1E88E5 (got '$iconBackgroundColor')")
 }
