@@ -14,7 +14,9 @@ Wrong values stop the build with a message starting `app-config.properties:`.
 | `BUNDLED_ENTRY` | `index.html` | BUNDLED/HYBRID first page, relative to `assets/www/` |
 | `ALLOWED_HOSTS` | comma list | `example.com` exact; `*.example.com` subdomains only |
 | `EXTERNAL_LINKS` | `BROWSER`, `BLOCK` | What happens to links outside the allow-list |
-| `THEME_COLOR` | `#RRGGBB` | Status bar, splash, progress bar, icon background |
+| `THEME_COLOR` | `#RRGGBB` | Status bar and WebView progress bar |
+| `SPLASH_COLOR` | `#RRGGBB` or blank | Splash background; blank inherits `THEME_COLOR` |
+| `ICON_BACKGROUND_COLOR` | `#RRGGBB` or blank | Adaptive launcher icon background; blank inherits `THEME_COLOR` |
 | `JAVASCRIPT_ENABLED` | true/false | Most sites need true |
 | `DOM_STORAGE_ENABLED` | true/false | localStorage; most modern sites need true |
 | `COOKIES_ENABLED` / `THIRD_PARTY_COOKIES` | true/false | Third-party off by default |
@@ -48,17 +50,15 @@ The app needs internet for backend features. Bundling the frontend does not bund
 - URLs with `user@` credentials, `%` in the host, control characters, or a malformed host → blocked.
 - Applies to top-level page navigations, including redirects.
 
-## Icon
+## Branding and app identity
 
-The icon is an adaptive vector: background = `THEME_COLOR`, foreground =
-`app/src/main/res/drawable/ic_launcher_foreground.xml`. To use your own artwork, delete that XML
-and add a transparent PNG named `ic_launcher_foreground.png` in `app/src/main/res/drawable/`
-(108×108 dp canvas; keep the logo inside the central 66×66). It is also used on the splash screen.
+Set `APP_NAME` and `APPLICATION_ID` in `app-config.properties`. The application ID is the installed Android package identity; choose a unique value before distributing a separate app. The internal Java/Gradle namespace remains stable so changing the application ID does not require moving source files.
+
+The adaptive launcher icon uses `ICON_BACKGROUND_COLOR` plus the foreground artwork at `app/src/main/res/drawable/ic_launcher_foreground.xml`. Replace that vector with your own vector artwork, or replace it with a transparent PNG named `ic_launcher_foreground.png` in the same folder (108×108 dp canvas; keep important artwork inside the central 66×66 safe zone). The foreground artwork is also used as the splash-screen icon.
 
 ## Splash screen
 
-Android's SplashScreen API: background = `THEME_COLOR`, icon = the foreground drawable above.
-Change colours in `app/src/main/res/values/themes.xml` (`Theme.App.Starting`).
+Android's SplashScreen API uses `SPLASH_COLOR` as its background and the launcher foreground artwork as its icon. `SPLASH_COLOR` and `ICON_BACKGROUND_COLOR` are optional; leave either blank to inherit `THEME_COLOR`. `THEME_COLOR` continues to control the status bar and WebView progress bar.
 
 ## Security defaults
 
