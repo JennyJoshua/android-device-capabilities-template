@@ -29,12 +29,12 @@ Open `device-capabilities.html` in BUNDLED/HYBRID mode to test the features. See
 
 ## Quick start
 
-1. Edit `app-config.properties` (app name, application ID, mode and URL).
+1. Edit `app-config.properties` (app name, application ID, mode, URL and brand colours). Replace the launcher foreground artwork if required.
 2. Commit to GitHub. The **Android CI** workflow runs.
 3. Open the run on the **Actions** tab and download the **debug-apk** artifact.
 4. Unzip it and install `app-debug.apk` on your Android phone (allow installation from that source).
 
-Or use **Actions → Android CI → Run workflow** and enter the optional build settings.
+Or use **Actions → Android CI → Run workflow** to enter optional app identity, start-page and brand-colour settings without editing the properties file.
 
 Full instructions: [docs/SETUP.md](docs/SETUP.md).
 
