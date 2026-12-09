@@ -14,7 +14,7 @@ required=(
   app/src/main/java/com/webviewtemplate/app/AppConfig.java
   app/src/main/res/layout/activity_main.xml app/src/main/res/values/strings.xml
   app/src/main/res/values/themes.xml app/src/main/res/xml/network_security_config.xml
-  app/src/main/res/drawable/ic_launcher_foreground.xml app/src/main/res/mipmap-anydpi/ic_launcher.xml
+  app/src/main/res/mipmap-anydpi/ic_launcher.xml
   app/src/main/assets/www/index.html
   app/src/test/java/com/webviewtemplate/app/UrlPolicyTest.java
   .github/workflows/android-build.yml
@@ -22,6 +22,7 @@ required=(
   docs/SETUP.md docs/WEBVIEW_CONFIGURATION.md docs/WEBSITE_IMPORT_GUIDE.md docs/TROUBLESHOOTING.md
 )
 for f in "${required[@]}"; do [ -f "$f" ] || err "missing required file: $f"; done
+[ -f app/src/main/res/drawable/ic_launcher_foreground.xml ] || [ -f app/src/main/res/drawable/ic_launcher_foreground.png ] || err "missing launcher foreground vector or PNG"
 
 jar=gradle/wrapper/gradle-wrapper.jar
 if [ -f "$jar" ]; then
