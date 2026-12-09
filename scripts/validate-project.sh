@@ -14,7 +14,7 @@ required=(
   app/src/main/java/com/webviewtemplate/app/AppConfig.java
   app/src/main/res/layout/activity_main.xml app/src/main/res/values/strings.xml
   app/src/main/res/values/themes.xml app/src/main/res/xml/network_security_config.xml
-  app/src/main/res/drawable/ic_launcher_foreground.xml app/src/main/res/mipmap-anydpi/ic_launcher.xml
+  app/src/main/res/mipmap-anydpi/ic_launcher.xml
   app/src/main/assets/www/index.html
   app/src/test/java/com/webviewtemplate/app/UrlPolicyTest.java
   .github/workflows/android-build.yml
@@ -22,6 +22,7 @@ required=(
   docs/SETUP.md docs/WEBVIEW_CONFIGURATION.md docs/WEBSITE_IMPORT_GUIDE.md docs/TROUBLESHOOTING.md
 )
 for f in "${required[@]}"; do [ -f "$f" ] || err "missing required file: $f"; done
+[ -f app/src/main/res/drawable/ic_launcher_foreground.xml ] || [ -f app/src/main/res/drawable/ic_launcher_foreground.png ] || err "missing launcher foreground vector or PNG"
 
 jar=gradle/wrapper/gradle-wrapper.jar
 if [ -f "$jar" ]; then
@@ -37,6 +38,19 @@ fi
 get() { grep -E "^$1=" app-config.properties | tail -1 | cut -d= -f2-; }
 mode=$(get LOAD_MODE); url=$(get START_URL)
 case "$mode" in REMOTE|BUNDLED|HYBRID) ;; *) err "LOAD_MODE must be REMOTE, BUNDLED or HYBRID (got '$mode')";; esac
+
+# Validate app identity and configurable brand colors.
+app_name=$(get APP_NAME)
+app_id=$(get APPLICATION_ID)
+[ -n "$app_name" ] && [ "${#app_name}" -le 50 ] || err "APP_NAME must contain 1-50 characters"
+case "$app_name" in *'<'*|*'>'*|*'&'*|*'"'*|*"'"*|*'@'*|*'?'*|*'%'*|*'\\'*) err "APP_NAME contains a reserved character";; esac
+[[ "$app_id" =~ ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$ ]] || err "APPLICATION_ID must be lowercase dotted form, e.g. org.example.myapp"
+for color_key in THEME_COLOR SPLASH_COLOR ICON_BACKGROUND_COLOR; do
+  color=$(get "$color_key")
+  if [ "$color_key" = "THEME_COLOR" ] || [ -n "$color" ]; then
+    [[ "$color" =~ ^#[0-9A-Fa-f]{6}$ ]] || err "$color_key must use #RRGGBB format"
+  fi
+done
 if [ "$mode" = "REMOTE" ]; then case "$url" in https://*) ;; *) err "START_URL must start with https:// (got '$url')";; esac; fi
 if [ "$mode" != "REMOTE" ]; then
   entry=$(get BUNDLED_ENTRY); [ -f "app/src/main/assets/www/${entry:-index.html}" ] || err "bundled entry page not found in assets/www/"
